@@ -15,7 +15,7 @@ ZedBank implements real banking-domain patterns: double-entry accounting, role-b
 
 | Login | Dashboard |
 | --- | --- |
-| ![Login](zed.1.png) | ![Dashboard](image-1.png) |
+| ![Login](zedbank.png) | ![Dashboard](dashboard.png) |
 
 ---
 
