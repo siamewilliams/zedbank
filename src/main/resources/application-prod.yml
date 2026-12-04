@@ -1,10 +1,31 @@
 spring:
+  datasource:
+    # Fail fast if production credentials are not supplied.
+    password: ${DB_PASSWORD}
   jpa:
     show-sql: false
   thymeleaf:
     cache: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+jwt:
+  # Allowed in production only when supplied explicitly.
+  secret: ${JWT_SECRET}
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,application/json
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-exception: false
 
 logging:
   level:
     root: WARN
     com.example.banking: INFO
+    org.springframework.security: WARN

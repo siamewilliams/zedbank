@@ -14,6 +14,7 @@ import com.example.banking.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -143,6 +145,19 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public Page<TransactionResponse> allHistory(Pageable pageable) {
         return transactionRepository.findAllByOrderByCreatedAtDesc(pageable).map(TransactionResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> recentForAccounts(List<Long> accountIds, int limit) {
+        if (accountIds == null || accountIds.isEmpty()) return List.of();
+        return ledgerEntryRepository.findRecentTransactions(accountIds, PageRequest.of(0, Math.max(1, limit)))
+            .stream().map(TransactionResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public long countForAccounts(List<Long> accountIds) {
+        if (accountIds == null || accountIds.isEmpty()) return 0L;
+        return ledgerEntryRepository.countTransactionsForAccounts(accountIds);
     }
 
     @Transactional(readOnly = true)

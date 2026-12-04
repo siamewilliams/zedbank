@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Customers</title></head>
+<body>
+<span layout:fragment="page-title">Customers</span>
+
+<div layout:fragment="content">
+    <div class="row-between page-head">
+        <div>
+            <h1 class="page-title">Customers</h1>
+            <p class="page-subtitle">Customer directory and onboarding.</p>
+        </div>
+        <span class="chip" th:if="${customers != null}" th:text="${customers.totalElements} + ' customers'">0 customers</span>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" th:action="@{/web/customers}" class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label">Search customers</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" name="q" class="form-control" th:value="${q}"
+                               placeholder="Name, email or customer number"/>
+                    </div>
+                </div>
+                <div class="col-md-6 d-flex gap-2">
+                    <button class="btn btn-outline-primary"><i class="bi bi-search"></i> Search</button>
+                    <a th:href="@{/web/customers}" class="btn btn-ghost">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><span class="card-title"><i class="bi bi-people"></i> Customer Directory</span></div>
+        <div class="card-body p-0">
+            <div th:if="${customers == null or customers.empty}" class="empty-state">
+                <div class="empty-icon"><i class="bi bi-people"></i></div>
+                <h6>No customers found</h6>
+                <p>Customers appear here once they register or are onboarded.</p>
+            </div>
+            <div class="table-responsive" th:unless="${customers == null or customers.empty}">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Customer #</th>
+                        <th>Contact</th>
+                        <th>National ID</th>
+                        <th>Joined</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${customers.content}">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar" style="width:34px;height:34px;border-radius:9px;font-size:.78rem;"
+                                      th:text="${#strings.substring(c.firstName,0,1) + #strings.substring(c.lastName,0,1)}">CN</span>
+                                <div>
+                                    <div class="cell-strong" th:text="${c.firstName + ' ' + c.lastName}">Name</div>
+                                    <div class="text-muted small" th:text="${c.email}">email</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="mono" th:text="${c.customerNumber}">CIF</td>
+                        <td th:text="${c.phone}">phone</td>
+                        <td class="mono" th:text="${c.nationalId}">id</td>
+                        <td th:text="${c.createdAt != null ? #temporals.format(c.createdAt, 'dd MMM yyyy') : '—'}">date</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary"
+                               th:href="@{/web/accounts/create(customerId=${c.id})}">
+                                <i class="bi bi-plus-lg"></i> Open Account
+                            </a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="pager" th:if="${customers != null and !customers.empty}">
+            <span>
+                Page <strong th:text="${customers.number + 1}">1</strong>
+                of <strong th:text="${customers.totalPages}">1</strong>
+                · <span th:text="${customers.totalElements}">0</span> customers
+            </span>
+            <div class="page-buttons">
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:classappend="${customers.hasPrevious()} ? '' : 'disabled'"
+                   th:href="@{/web/customers(q=${q}, page=${customers.number - 1})}">
+                    <i class="bi bi-chevron-left"></i> Previous
+                </a>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:classappend="${customers.hasNext()} ? '' : 'disabled'"
+                   th:href="@{/web/customers(q=${q}, page=${customers.number + 1})}">
+                    Next <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

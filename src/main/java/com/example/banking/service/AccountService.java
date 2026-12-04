@@ -9,6 +9,7 @@ import com.example.banking.exception.ResourceNotFoundException;
 import com.example.banking.repository.AccountRepository;
 import com.example.banking.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +52,13 @@ public class AccountService {
     @Transactional(readOnly = true)
     public List<AccountResponse> getByCustomer(Long customerId) {
         return accountRepository.findByCustomerId(customerId).stream()
+            .map(AccountResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AccountResponse> getAllAccounts() {
+        return accountRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
             .map(AccountResponse::from)
             .toList();
     }

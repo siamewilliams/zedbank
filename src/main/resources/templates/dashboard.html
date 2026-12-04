@@ -8,32 +8,57 @@
 <span layout:fragment="page-title">Dashboard</span>
 
 <div layout:fragment="content">
+    <div class="row-between page-head">
+        <div>
+            <h1 class="page-title">
+                <span th:if="${isCustomer}">Welcome back, <span th:text="${customerName != null ? #strings.substringBefore(customerName, ' ') : username}">there</span></span>
+                <span th:unless="${isCustomer}">Operations dashboard</span>
+            </h1>
+            <p class="page-subtitle">
+                <span th:if="${isCustomer}">Here's a snapshot of your accounts and recent activity.</span>
+                <span th:unless="${isCustomer}">Monitor the bank's accounts and transaction flow in real time.</span>
+            </p>
+        </div>
+        <div class="d-flex gap-2" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+            <a th:href="@{/web/transactions/transfer}" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-left-right"></i> Transfer
+            </a>
+            <a th:href="@{/web/accounts/create}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Open Account
+            </a>
+        </div>
+    </div>
+
     <div class="stat-grid">
         <div class="stat-card">
             <div>
                 <div class="label">Accounts</div>
-                <div class="value" th:text="${accounts != null ? accounts.size() : 0}">0</div>
+                <div class="value" th:text="${accountCount != null ? accountCount : 0}">0</div>
+                <div class="trend"><i class="bi bi-wallet2"></i> Active portfolio</div>
             </div>
             <div class="icon blue"><i class="bi bi-wallet2"></i></div>
         </div>
         <div class="stat-card">
             <div>
                 <div class="label">Total Balance</div>
-                <div class="value" th:text="'ZMW ' + ${totalBalance != null ? totalBalance : '0.00'}">ZMW 0.00</div>
+                <div class="value" th:text="'ZMW ' + ${#numbers.formatDecimal(totalBalance != null ? totalBalance : 0, 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</div>
+                <div class="trend up"><i class="bi bi-graph-up-arrow"></i> Across all accounts</div>
             </div>
             <div class="icon green"><i class="bi bi-cash-stack"></i></div>
         </div>
         <div class="stat-card">
             <div>
-                <div class="label">Recent Activity</div>
-                <div class="value">—</div>
+                <div class="label">Transactions</div>
+                <div class="value" th:text="${transactionCount != null ? transactionCount : 0}">0</div>
+                <div class="trend"><i class="bi bi-activity"></i> Recorded activity</div>
             </div>
             <div class="icon orange"><i class="bi bi-activity"></i></div>
         </div>
-        <div class="stat-card" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+        <div class="stat-card">
             <div>
-                <div class="label">Role</div>
-                <div class="value" style="font-size: 1rem;" th:text="${role}">ROLE</div>
+                <div class="label">Access Level</div>
+                <div class="value small" th:text="${role == 'ROLE_ADMIN' ? 'Administrator' : (role == 'ROLE_TELLER' ? 'Teller' : 'Customer')}">Role</div>
+                <div class="trend"><i class="bi bi-shield-check"></i> Verified profile</div>
             </div>
             <div class="icon purple"><i class="bi bi-person-badge"></i></div>
         </div>
@@ -41,74 +66,135 @@
 
     <div class="card mb-4" sec:authorize="hasAnyRole('ADMIN','TELLER')">
         <div class="card-header">
-            <span><i class="bi bi-lightning-charge me-2"></i>Quick Actions</span>
+            <span class="card-title"><i class="bi bi-lightning-charge-fill"></i> Quick Actions</span>
         </div>
         <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <a th:href="@{/web/accounts/create}" class="btn btn-outline-primary w-100 text-start">
-                        <i class="bi bi-plus-circle me-2"></i> Open Account
-                    </a>
-                </div>
-                <div class="col-md-3">
-                    <a th:href="@{/web/transactions/deposit}" class="btn btn-outline-success w-100 text-start">
-                        <i class="bi bi-cash-coin me-2"></i> Deposit
-                    </a>
-                </div>
-                <div class="col-md-3">
-                    <a th:href="@{/web/transactions/transfer}" class="btn btn-outline-warning w-100 text-start">
-                        <i class="bi bi-arrow-left-right me-2"></i> Transfer
-                    </a>
-                </div>
-                <div class="col-md-3">
-                    <a th:href="@{/web/statements}" class="btn btn-outline-info w-100 text-start">
-                        <i class="bi bi-file-earmark-text me-2"></i> Statement
-                    </a>
-                </div>
+            <div class="action-grid">
+                <a th:href="@{/web/accounts/create}" class="action-tile tile-blue">
+                    <span class="tile-icon"><i class="bi bi-plus-circle"></i></span>
+                    <span>
+                        <span class="tile-title d-block">Open Account</span>
+                        <span class="tile-desc">Onboard a new account</span>
+                    </span>
+                </a>
+                <a th:href="@{/web/transactions/deposit}" class="action-tile tile-green">
+                    <span class="tile-icon"><i class="bi bi-cash-coin"></i></span>
+                    <span>
+                        <span class="tile-title d-block">Deposit</span>
+                        <span class="tile-desc">Credit a customer account</span>
+                    </span>
+                </a>
+                <a th:href="@{/web/transactions/transfer}" class="action-tile tile-amber">
+                    <span class="tile-icon"><i class="bi bi-arrow-left-right"></i></span>
+                    <span>
+                        <span class="tile-title d-block">Transfer</span>
+                        <span class="tile-desc">Move funds between accounts</span>
+                    </span>
+                </a>
+                <a th:href="@{/web/statements}" class="action-tile tile-violet">
+                    <span class="tile-icon"><i class="bi bi-file-earmark-text"></i></span>
+                    <span>
+                        <span class="tile-title d-block">Statement</span>
+                        <span class="tile-desc">Generate an account statement</span>
+                    </span>
+                </a>
             </div>
         </div>
     </div>
 
-    <div class="card" th:if="${accounts != null}">
-        <div class="card-header">
-            <span><i class="bi bi-wallet2 me-2"></i>Your Accounts</span>
-            <a th:href="@{/web/accounts(customerId=${customerId})}" class="btn btn-sm btn-outline-primary">View all</a>
-        </div>
-        <div class="card-body p-0">
-            <div th:if="${#lists.isEmpty(accounts)}" class="text-muted p-5 text-center">
-                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-                No accounts yet.
-            </div>
-            <table class="table" th:unless="${#lists.isEmpty(accounts)}">
-                <thead>
-                <tr>
-                    <th>Account #</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th class="text-end">Balance</th>
-                    <th></th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="a : ${accounts}">
-                    <td><code th:text="${a.accountNumber()}"></code></td>
-                    <td><span class="badge bg-secondary" th:text="${a.accountType()}"></span></td>
-                    <td>
-                        <span class="badge"
-                              th:classappend="${a.status().name() == 'ACTIVE'} ? 'bg-success' : 'bg-warning'"
-                              th:text="${a.status()}"></span>
-                    </td>
-                    <td class="text-end fw-bold"
-                        th:text="${a.currency()} + ' ' + ${#numbers.formatDecimal(a.balance(), 1, 'COMMA', 2, 'POINT')}"></td>
-                    <td class="text-end">
-                        <a class="btn btn-sm btn-outline-secondary"
-                           th:href="@{'/web/accounts/' + ${a.accountNumber()}}">
-                            <i class="bi bi-eye"></i>
+    <div class="row g-4">
+        <div class="col-xl-7">
+            <div class="card h-100">
+                <div class="card-header">
+                    <span class="card-title"><i class="bi bi-wallet2"></i>
+                        <span th:if="${isCustomer}">Your Accounts</span>
+                        <span th:unless="${isCustomer}">Accounts Overview</span>
+                    </span>
+                    <a th:href="@{/web/accounts}" class="btn btn-sm btn-outline-secondary">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${accounts == null or #lists.isEmpty(accounts)}" class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-wallet2"></i></div>
+                        <h6>No accounts yet</h6>
+                        <p>Accounts will appear here once they are opened.</p>
+                        <a th:href="@{/web/accounts/create}" class="btn btn-sm btn-primary" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+                            <i class="bi bi-plus-lg"></i> Open an account
                         </a>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
+                    </div>
+                    <div class="table-responsive" th:unless="${accounts == null or #lists.isEmpty(accounts)}">
+                        <table class="table align-middle">
+                            <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th class="text-end">Balance</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="a : ${accounts}">
+                                <td>
+                                    <div class="cell-strong mono" th:text="${a.accountNumber()}">00000000</div>
+                                    <div class="text-muted small" th:text="${a.customerName()}">Customer</div>
+                                </td>
+                                <td><span class="type-pill"><i class="bi bi-credit-card-2-front"></i> <span th:text="${#strings.capitalize(#strings.toLowerCase(a.accountType().name().replace('_',' ')))}">Savings</span></span></td>
+                                <td>
+                                    <span class="badge badge-soft"
+                                          th:classappend="${a.status().name() == 'ACTIVE'} ? 'success' : (${a.status().name() == 'FROZEN'} ? 'danger' : (${a.status().name() == 'DORMANT'} ? 'warning' : 'neutral'))"
+                                          th:text="${#strings.capitalize(#strings.toLowerCase(a.status().name()))}">Active</span>
+                                </td>
+                                <td class="text-end money" th:text="${a.currency()} + ' ' + ${#numbers.formatDecimal(a.balance(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{'/web/accounts/' + ${a.accountNumber()}}" title="View account">
+                                        <i class="bi bi-arrow-right"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <div class="card h-100">
+                <div class="card-header">
+                    <span class="card-title"><i class="bi bi-activity"></i> Recent Activity</span>
+                    <a th:if="${!isCustomer}" th:href="@{/web/transactions}" class="btn btn-sm btn-outline-secondary">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${recentTransactions == null or #lists.isEmpty(recentTransactions)}" class="empty-state">
+                        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+                        <h6>No activity yet</h6>
+                        <p>Transactions will show up here as they happen.</p>
+                    </div>
+                    <div th:unless="${recentTransactions == null or #lists.isEmpty(recentTransactions)}">
+                        <div th:each="t : ${recentTransactions}" class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
+                            <div class="stat-card-icon">
+                                <span class="type-pill" th:classappend="${t.type().name() == 'DEPOSIT'} ? 'text-bg-success' : (${t.type().name() == 'TRANSFER'} ? 'text-bg-primary' : 'text-bg-secondary')">
+                                    <i class="bi"
+                                       th:classappend="${t.type().name() == 'DEPOSIT'} ? 'bi-arrow-down-left' : (${t.type().name() == 'TRANSFER'} ? 'bi-arrow-left-right' : 'bi-arrow-counterclockwise')"></i>
+                                </span>
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-semibold text-truncate" th:text="${t.description() != null ? t.description() : t.type()}">Transaction</div>
+                                <div class="text-muted small">
+                                    <span class="mono" th:text="${t.reference()}">TXN</span>
+                                    <span th:if="${t.createdAt() != null}" th:text="' · ' + ${#temporals.format(t.createdAt(), 'dd MMM yyyy, HH:mm')}"></span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold money" th:text="${t.currency()} + ' ' + ${#numbers.formatDecimal(t.amount(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</div>
+                                <span class="badge badge-soft"
+                                      th:classappend="${t.status().name() == 'COMPLETED'} ? 'success' : (${t.status().name() == 'FAILED'} ? 'danger' : (${t.status().name() == 'REVERSED'} ? 'warning' : 'neutral'))"
+                                      th:text="${#strings.capitalize(#strings.toLowerCase(t.status().name()))}">Completed</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>

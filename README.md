@@ -1,6 +1,8 @@
-# 🏦 ZedBank — Core Banking Application
+# ZedBank — Core Banking Platform
 
-A production-grade **core banking system** built with **Java 21, Spring Boot 3.3, MySQL 8, and JWT authentication**. Implements real banking-domain patterns used by financial institutions: double-entry accounting, segregation of duties, audit trails, idempotency, and transaction integrity.
+A production-oriented **core banking application** built with **Java 21, Spring Boot 3.3, MySQL 8, and JWT authentication**. It combines a secure REST API with a polished server-rendered web console for staff and customers.
+
+ZedBank implements real banking-domain patterns: double-entry accounting, role-based access control, audit trails, idempotent transactions, daily limits, and account statements.
 
 ![Java](https://img.shields.io/badge/Java-21-orange?style=flat-square&logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen?style=flat-square&logo=springboot)
@@ -9,133 +11,110 @@ A production-grade **core banking system** built with **Java 21, Spring Boot 3.3
 
 ---
 
-## 📸 Screenshots
+## Screenshots
 
+| Login | Dashboard |
+| --- | --- |
+| ![Login](zed.1.png) | ![Dashboard](image-1.png) |
 
-> 
-> | Login page | `http://localhost:8080/login` |
-![alt text](zed.1.png)
-> | Admin dashboard | After logging in as `admin` |
-![alt text](image-1.png)
-> | Accounts list | Sidebar → Accounts |
-> | Transfer form | Sidebar → Transfer |
-> | Transaction history | Sidebar → Transactions |
-> | Account statement | Sidebar → Statements |
-> | Audit log | Sidebar → Audit Log (as admin) |
+---
 
+## Features
 
-## ✨ Features
-
-### Banking Core
-- 💰 **Double-entry ledger** — every transaction records matching DEBIT and CREDIT entries with running balance
-- 🔄 **Deposits, transfers, reversals** — atomic and concurrency-safe
-- 📊 **Account statements** — date-range ledger with opening/closing balances
-- 🚦 **Daily transaction limits** — per-account debit caps enforced at DB level (KYC/AML)
-- 🔑 **Idempotency keys** — network-retry protection using SHA-256 hashing
-- 🏦 **Multi-currency ready** — decimal-precise amounts using `BigDecimal`
-- 📝 **KYC verification workflow** — customers register, tellers verify before accounts open
+### Banking core
+- **Double-entry ledger** — every transaction produces balanced DEBIT and CREDIT entries with running balances.
+- **Deposits, transfers, and reversals** — atomic and concurrency-safe.
+- **Account statements** — date-range statements with opening and closing balances.
+- **Daily transaction limits** — per-account debit caps enforced at the service and database level.
+- **Idempotency keys** — safe retries for the REST API using SHA-256 request hashing.
+- **Multi-currency ready** — precise amounts using `BigDecimal`.
+- **Customer onboarding** — self-service registration plus a staff customer directory.
 
 ### Security
-- 🔐 **JWT authentication** for the REST API (stateless)
-- 🍪 **Session authentication** for the web UI (form login)
-- 🛡️ **Role-based access control** — 5 roles: Admin, Supervisor, Teller, Customer, Auditor
-- 🔒 **BCrypt** password hashing (strength 12)
-- 📋 **Segregation of duties** — teller ≠ supervisor ≠ auditor
+- **JWT authentication** for the REST API (stateless).
+- **Session authentication** for the web console (form login).
+- **Role-based access control** — `ADMIN`, `TELLER`, `CUSTOMER`.
+- **BCrypt** password hashing (strength 12).
+- **Account-level authorization** — customers can only view their own accounts and statements.
+- **CSRF protection** on the web console, with the REST API kept stateless.
 
-### Enterprise
-- 📜 **Audit logging** — every change captured (actor, action, entity, before/after, IP)
-- 🔒 **Pessimistic locking** — `SELECT ... FOR UPDATE` with deterministic lock ordering
-- ⚡ **Optimistic locking** — `@Version` for account balance updates
-- 📦 **Flyway migrations** — 10 versioned SQL migrations
-- 📈 **Observability** — Actuator, health checks, Prometheus metrics
-- 🐳 **Docker-ready** — multi-stage Dockerfile + Docker Compose
+### Operations & observability
+- **Audit logging** — actor, action, entity, before/after state, and IP address.
+- **Pessimistic locking** — `SELECT ... FOR UPDATE` with deterministic lock ordering.
+- **Optimistic locking** — `@Version` on account balances.
+- **Flyway migrations** — versioned, repeatable database schema management.
+- **Actuator + Prometheus** — health checks and metrics.
+- **OpenAPI / Swagger UI** — interactive API documentation.
 
 ---
 
-## 🏗️ Architecture
+## Web console
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Client Layer                             │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │ Web Browser  │  │  Mobile App  │  │  Swagger UI  │      │
-│  │ (Thymeleaf)  │  │  (REST API)  │  │  (API Docs)  │      │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘      │
-└─────────┼─────────────────┼─────────────────┼──────────────┘
-          │                 │                 │
-          │       HTTPS / JWT / Session       │
-          ▼                 ▼                 ▼
-┌─────────────────────────────────────────────────────────────┐
-│              Spring Boot Application (Port 8080)            │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  Filter Chain                                       │   │
-│  │  ├─ JwtAuthFilter (API)                             │   │
-│  │  ├─ SessionAuthFilter (Web)                         │   │
-│  │  └─ SecurityFilterChain (RBAC)                      │   │
-│  └─────────────────────────────────────────────────────┘   │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  Controllers (REST + Web)                           │   │
-│  │  ├─ AuthController                                  │   │
-│  │  ├─ AccountController                               │   │
-│  │  ├─ TransactionController                           │   │
-│  │  ├─ StatementController                             │   │
-│  │  └─ AuditController                                 │   │
-│  └─────────────────────────────────────────────────────┘   │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  Services (Business Logic)                          │   │
-│  │  ├─ AuthService         ── JWT + registration       │   │
-│  │  ├─ AccountService      ── account lifecycle        │   │
-│  │  ├─ TransactionService  ── deposits/transfers       │   │
-│  │  ├─ LimitService        ── daily caps               │   │
-│  │  ├─ IdempotencyService  ── request dedup            │   │
-│  │  ├─ AuditService        ── async audit writes       │   │
-│  │  └─ StatementService    ── ledger reports           │   │
-│  └─────────────────────────────────────────────────────┘   │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │  Repositories (Spring Data JPA)                     │   │
-│  └─────────────────────────────────────────────────────┘   │
-└─────────────────────────────┬───────────────────────────────┘
-                              │
-                              ▼
-                  ┌───────────────────────┐
-                  │   MySQL 8 Database    │
-                  │  ├─ users, roles      │
-                  │  ├─ customers         │
-                  │  ├─ accounts          │
-                  │  ├─ transactions      │
-                  │  ├─ ledger_entries    │
-                  │  ├─ audit_log         │
-                  │  └─ idempotency_keys  │
-                  └───────────────────────┘
+| Page | Path | Access |
+| --- | --- | --- |
+| Login | `/login` | Public |
+| Register (open an account) | `/register` | Public |
+| Dashboard | `/web/dashboard` | Authenticated |
+| Accounts | `/web/accounts` | Authenticated (customers see their own) |
+| Account detail | `/web/accounts/{accountNumber}` | Owner or staff |
+| Open account | `/web/accounts/create` | Admin / Teller |
+| Customers | `/web/customers` | Admin / Teller |
+| Deposit | `/web/transactions/deposit` | Admin / Teller |
+| Transfer | `/web/transactions/transfer` | Admin / Teller |
+| Transaction history | `/web/transactions` | Admin / Teller |
+| Statements | `/web/statements` | Owner or staff |
+| Audit log | `/web/audit` | Admin |
+
+The UI is built with Thymeleaf, Bootstrap 5, and a custom design system, and is fully responsive with a collapsible mobile sidebar.
+
+---
+
+## Architecture
+
+```text
+Browser (Thymeleaf)        REST clients (JWT)
+        |                        |
+        +-----------+------------+
+                    |
+        Spring Security filter chains
+        (session for web, JWT for /api)
+                    |
+        Controllers (web + REST)
+                    |
+        Services (business logic)
+        Auth / Account / Transaction / Limit / Idempotency / Statement / Audit
+                    |
+        Repositories (Spring Data JPA)
+                    |
+                MySQL 8
 ```
 
 ---
 
-## 🧰 Tech Stack
+## Tech stack
 
 | Layer | Technology |
-|---|---|
-| **Language** | Java 21 LTS |
-| **Framework** | Spring Boot 3.3.5 |
-| **Security** | Spring Security 6 + JJWT 0.12 |
-| **Persistence** | Spring Data JPA + Hibernate 6 |
-| **Database** | MySQL 8 |
-| **Migrations** | Flyway |
-| **Web UI** | Thymeleaf + Bootstrap 5 |
-| **API Docs** | SpringDoc OpenAPI |
-| **Build** | Maven |
-| **Deployment** | Docker + Docker Compose |
-| **Observability** | Spring Boot Actuator + Micrometer + Prometheus |
-| **Testing** | JUnit 5, Mockito, Testcontainers |
+| --- | --- |
+| Language | Java 21 |
+| Framework | Spring Boot 3.3.5 |
+| Security | Spring Security 6 + JJWT 0.12 |
+| Persistence | Spring Data JPA + Hibernate 6 |
+| Database | MySQL 8 |
+| Migrations | Flyway |
+| Web UI | Thymeleaf + Bootstrap 5 |
+| API docs | SpringDoc OpenAPI |
+| Build | Maven |
+| Observability | Actuator + Micrometer + Prometheus |
+| Testing | JUnit 5 + Testcontainers |
 
 ---
 
-## 🚀 Quick Start
+## Quick start
 
 ### Prerequisites
-- Java 21 LTS
+- Java 21
 - MySQL 8 running locally
-- Maven wrapper bundled (`mvnw`)
+- The bundled Maven wrapper (`mvnw`)
 
 ### 1. Create the database
 
@@ -143,71 +122,106 @@ A production-grade **core banking system** built with **Java 21, Spring Boot 3.3
 CREATE DATABASE banking_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 2. Set environment variables
+> The JDBC URL also sets `createDatabaseIfNotExist=true`, so this is optional for local development.
 
-**Windows CMD:**
-```cmd
-set DB_USERNAME=root
-set DB_PASSWORD=your_mysql_password
-set JWT_SECRET=your_jwt_secret_at_least_64_characters_long_for_hs256_signing
+### 2. Configure environment variables
+
+**Windows (PowerShell):**
+```powershell
+$env:DB_USERNAME="root"
+$env:DB_PASSWORD="your_mysql_password"
+$env:JWT_SECRET="a-64-plus-character-secret-used-for-hs256-token-signing-please-change"
 ```
 
 **Linux / macOS:**
 ```bash
 export DB_USERNAME=root
 export DB_PASSWORD=your_mysql_password
-export JWT_SECRET=your_jwt_secret_at_least_64_characters_long_for_hs256_signing
+export JWT_SECRET=a-64-plus-character-secret-used-for-hs256-token-signing-please-change
 ```
 
 ### 3. Run
 
-```bash
+```powershell
+# Windows
+.\mvnw.cmd spring-boot:run
+
 # Linux / macOS
 ./mvnw spring-boot:run
-
-# Windows
-mvnw.cmd spring-boot:run
 ```
 
 ### 4. Open the app
 
 | URL | Purpose |
-|---|---|
-| http://localhost:8080 | Web UI |
-| http://localhost:8080/swagger-ui.html | Swagger API docs |
+| --- | --- |
+| http://localhost:8080 | Web console |
+| http://localhost:8080/swagger-ui.html | API documentation |
 | http://localhost:8080/actuator/health | Health check |
 
 ---
 
-## 🔑 Default Users
+## Spring Boot commands
 
-| Username | Password | Role | Can do |
-|---|---|---|---|
-| `admin` | `Admin@123` | ADMIN | System config, audit log |
-| `supervisor` | `Supervisor@123` | SUPERVISOR | Reverse transactions, audit log |
-| `teller` | `Teller@123` | TELLER | Open accounts, deposit, transfer |
-| `auditor` | `Auditor@123` | AUDITOR | Read-only, audit log |
+Run these from the project root (`C:\dev\Zed bank`). Stop a running app with `Ctrl+C`.
 
-**⚠️ Change these in production.**
+| Task | Windows (PowerShell) | Linux / macOS |
+| --- | --- | --- |
+| Check Java / Maven | `.\mvnw.cmd -v` | `./mvnw -v` |
+| Run in dev mode | `.\mvnw.cmd spring-boot:run` | `./mvnw spring-boot:run` |
+| Run with the `prod` profile | `.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=prod` | `./mvnw spring-boot:run -Dspring-boot.run.profiles=prod` |
+| Run on a different port | `.\mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` | `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8081` |
+| Clean and build | `.\mvnw.cmd clean package` | `./mvnw clean package` |
+| Build without tests | `.\mvnw.cmd clean package -DskipTests` | `./mvnw clean package -DskipTests` |
+| Compile only | `.\mvnw.cmd compile` | `./mvnw compile` |
+| Run all tests | `.\mvnw.cmd test` | `./mvnw test` |
+| Run one test class | `.\mvnw.cmd test -Dtest=TransactionServiceTest` | `./mvnw test -Dtest=TransactionServiceTest` |
+| Run the packaged JAR | `java -jar target\banking-app-2.0.0.jar` | `java -jar target/banking-app-2.0.0.jar` |
+| Run the JAR in production | `java -jar target\banking-app-2.0.0.jar --spring.profiles.active=prod` | `java -jar target/banking-app-2.0.0.jar --spring.profiles.active=prod` |
+
+Set JVM options for `spring-boot:run`:
+
+```powershell
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.jvmArguments="-Xmx512m"
+```
+
+> The `prod` profile requires `DB_PASSWORD` and `JWT_SECRET` to be set; otherwise startup fails fast by design.
 
 ---
 
-## 🎯 Try the Full Flow
+## Default users
 
-1. **Register a customer** → `/register`
-2. **Login as teller** → `teller / Teller@123`
-3. **Verify KYC** → Accounts → search customer → Verify KYC
-4. **Open a savings account** → Accounts → New Account
-5. **Deposit ZMW 5,000** → Sidebar → Deposit
-6. **Open a second account** → repeat step 4
-7. **Transfer ZMW 1,000** → Sidebar → Transfer
-8. **View ledger** → Sidebar → Transactions
-9. **Generate statement** → Sidebar → Statements
-10. **Check audit trail** → Login as admin → Sidebar → Audit Log
+Created automatically on first startup (passwords are configurable):
+
+| Username | Password | Role | Capabilities |
+| --- | --- | --- | --- |
+| `admin` | `Admin@123` | ADMIN | Full access, audit log |
+| `teller` | `Teller@123` | TELLER | Accounts, deposits, transfers |
+
+Customers can be created via `/register` or `POST /api/auth/register`.
+
+Override the seeded passwords with environment variables:
+
+```text
+SEED_ADMIN_PASSWORD=...
+SEED_TELLER_PASSWORD=...
+```
+
+> Change all default credentials before deploying to production.
 
 ---
 
-## 📚 API Examples
+## Try the full flow
+
+1. Register a customer at `/register`.
+2. Sign in as `teller`.
+3. Open an account for the customer from **Customers → Open Account**.
+4. Deposit funds from **Deposit**.
+5. Open a second account and transfer funds between accounts.
+6. Review **Transactions**, generate a **Statement**, and (as `admin`) inspect the **Audit Log**.
+
+---
+
+## REST API examples
 
 ### Register a customer
 
@@ -215,20 +229,19 @@ mvnw.cmd spring-boot:run
 curl -X POST http://localhost:8080/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
-    "username":"chanda",
-    "email":"chanda@example.com",
-    "password":"Password123!",
-    "firstName":"Chanda",
-    "lastName":"Mwale",
-    "phone":"0971234567",
-    "dateOfBirth":"1995-05-10",
-    "nationalId":"123456/78/9",
-    "address":"Lusaka, Zambia",
-    "acceptTerms":true
+    "username": "chanda",
+    "email": "chanda@example.com",
+    "password": "Password123!",
+    "firstName": "Chanda",
+    "lastName": "Mwale",
+    "phone": "0971234567",
+    "dateOfBirth": "1995-05-10",
+    "nationalId": "123456/78/9",
+    "address": "Lusaka, Zambia"
   }'
 ```
 
-### Login and get a JWT
+### Log in and get a JWT
 
 ```bash
 curl -X POST http://localhost:8080/api/auth/login \
@@ -244,85 +257,125 @@ curl -X POST http://localhost:8080/api/transactions/transfer \
   -H "Idempotency-Key: $(uuidgen)" \
   -H "Content-Type: application/json" \
   -d '{
-    "fromAccountNumber":"1000000001",
-    "toAccountNumber":"1000000002",
-    "amount":1000.00,
-    "description":"Test transfer"
+    "fromAccountNumber": "1000000001",
+    "toAccountNumber": "1000000002",
+    "amount": 1000.00,
+    "description": "Test transfer"
   }'
 ```
 
-### Reverse a transaction (supervisor only)
+### Generate a statement
+
+```bash
+curl "http://localhost:8080/api/statements/1000000001?from=2026-01-01T00:00:00&to=2026-12-31T23:59:59" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Reverse a transaction (admin)
 
 ```bash
 curl -X POST http://localhost:8080/api/transactions/TXN-20260101-123456/reverse \
-  -H "Authorization: Bearer $SUPERVISOR_TOKEN" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"reason":"CUSTOMER_REQUEST","notes":"Wrong amount"}'
 ```
 
 ---
 
-## 🧪 Testing
+## Configuration
 
-```bash
-./mvnw test
-```
+Key environment variables:
 
-Integration tests use Testcontainers to spin up a real MySQL instance.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DB_HOST` | `localhost` | Database host |
+| `DB_PORT` | `3306` | Database port |
+| `DB_NAME` | `banking_db` | Database name |
+| `DB_USERNAME` | `root` | Database user |
+| `DB_PASSWORD` | _(empty)_ | Database password |
+| `JWT_SECRET` | dev-only default | HS256 signing secret (64+ chars) |
+| `SEED_ADMIN_PASSWORD` | `Admin@123` | Seeded admin password |
+| `SEED_TELLER_PASSWORD` | `Teller@123` | Seeded teller password |
+
+The `prod` profile requires `DB_PASSWORD` and `JWT_SECRET` to be set explicitly and fails fast if they are missing.
 
 ---
 
-## 🐳 Docker Deployment
+## Docker
 
-```bash
+Build and run the full stack (MySQL + app + Adminer):
+
+```powershell
+# Windows (PowerShell)
+$env:JWT_SECRET="a-64-plus-character-secret-used-for-hs256-token-signing-please-change"
 docker compose up --build -d
 ```
 
-Services:
+```bash
+# Linux / macOS
+export JWT_SECRET="a-64-plus-character-secret-used-for-hs256-token-signing-please-change"
+docker compose up --build -d
+```
+
 | Service | URL |
-|---|---|
-| ZedBank App | http://localhost:8080 |
-| Adminer (DB UI) | http://localhost:8081 |
+| --- | --- |
+| ZedBank | http://localhost:8080 |
+| Adminer | http://localhost:8081 |
+| MySQL | localhost:3306 |
+
+Set at least `DB_ROOT_PASSWORD`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`, and `SEED_TELLER_PASSWORD` for a real deployment.
 
 ---
 
-## 📖 Banking Domain Knowledge
+## Testing
 
-This project demonstrates:
+```powershell
+# Windows
+.\mvnw.cmd test
+```
 
-- **Double-entry accounting** — every transaction balances (sum of debits = sum of credits)
-- **Segregation of duties** — tellers can't reverse their own transactions
-- **Maker-checker principle** — supervisor approves reversals
-- **Audit trail** — immutable log of every state change
-- **KYC/AML** — daily limits, customer verification before account opening
-- **ISO 20022 aware** — transaction reference format, currency handling
-- **PCI-DSS aligned** — BCrypt, JWT, encrypted transport, audit logging
+```bash
+# Linux / macOS
+./mvnw test
+```
+
+Integration tests use Testcontainers to provision a real MySQL instance.
 
 ---
 
-## 🗺️ Roadmap
+## Production checklist
+
+- Set a strong, unique `JWT_SECRET` (64+ characters).
+- Change the seeded admin and teller passwords.
+- Run behind TLS (HTTPS) with a reverse proxy.
+- Use a dedicated, least-privilege database user.
+- Enable the `prod` Spring profile.
+- Restrict access to `/actuator` and `/swagger-ui` at the network edge.
+- Ship logs and metrics to your observability stack.
+
+---
+
+## Roadmap
 
 - [ ] Refresh tokens with rotation
 - [ ] Two-factor authentication (TOTP)
 - [ ] PDF statement export
 - [ ] Kafka event publishing
-- [ ] Microservices decomposition
-- [ ] Multi-currency FX conversion
+- [ ] Maker-checker approval for large transfers
 - [ ] Interest calculation scheduler
-- [ ] Maker-checker for large transfers
+- [ ] Multi-currency FX conversion
 
 ---
 
-## 📄 License
+## License
 
-MIT — see [LICENSE](LICENSE)
+MIT — see [LICENSE](LICENSE).
 
 ---
 
-## 👤 Author
+## Author
 
-**William Siame**
-Software Engineer | Zambia
-📧 siamewilliam10@gmail.com
-🌐 [simztech.site](https://simztech.site)
-🐙 [github.com/siamewilliams](https://github.com/siamewilliams)
+**William Siame** — Software Engineer, Zambia
+- Email: siamewilliam10@gmail.com
+- Website: [simztech.site](https://simztech.site)
+- GitHub: [github.com/siamewilliams](https://github.com/siamewilliams)

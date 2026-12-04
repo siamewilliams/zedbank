@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Audit Log</title></head>
+<body>
+<span layout:fragment="page-title">Audit Log</span>
+
+<div layout:fragment="content">
+    <div class="row-between page-head">
+        <div>
+            <h1 class="page-title">Audit Log</h1>
+            <p class="page-subtitle">Immutable record of privileged and financial actions.</p>
+        </div>
+        <span class="chip"><i class="bi bi-shield-check"></i> Read-only</span>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-shield-check"></i> Activity Trail</span>
+            <span class="chip" th:if="${logs != null}" th:text="${logs.totalElements} + ' events'">0 events</span>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${logs == null or logs.empty}" class="empty-state">
+                <div class="empty-icon"><i class="bi bi-shield"></i></div>
+                <h6>No audit events</h6>
+                <p>Privileged actions and financial operations will be recorded here.</p>
+            </div>
+            <div class="table-responsive" th:unless="${logs == null or logs.empty}">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>IP Address</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <th:block th:each="log : ${logs.content}">
+                        <tr>
+                            <td th:text="${log.createdAt != null ? #temporals.format(log.createdAt, 'dd MMM yyyy, HH:mm:ss') : '—'}">date</td>
+                            <td class="fw-semibold" th:text="${log.actor}">actor</td>
+                            <td><span class="badge badge-soft brand" th:text="${log.action}">ACTION</span></td>
+                            <td>
+                                <span th:text="${log.entityType}">Entity</span>
+                                <span class="text-muted small" th:if="${log.entityId != null}" th:text="' #' + ${log.entityId}"></span>
+                            </td>
+                            <td class="mono text-muted" th:text="${log.ipAddress != null ? log.ipAddress : '—'}">—</td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-secondary" type="button"
+                                        data-bs-toggle="collapse" th:attr="data-bs-target='#log-' + ${log.id}"
+                                        th:if="${log.beforeState != null or log.afterState != null}">
+                                    <i class="bi bi-code-square"></i> Details
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="collapse" th:id="'log-' + ${log.id}">
+                            <td colspan="6" class="bg-light">
+                                <div class="row g-3">
+                                    <div class="col-md-6" th:if="${log.beforeState != null}">
+                                        <div class="fw-semibold small mb-1 text-muted">Before</div>
+                                        <pre class="small mb-0 bg-white border rounded p-3" style="max-height:200px;overflow:auto;" th:text="${log.beforeState}">{}</pre>
+                                    </div>
+                                    <div class="col-md-6" th:if="${log.afterState != null}">
+                                        <div class="fw-semibold small mb-1 text-muted">After</div>
+                                        <pre class="small mb-0 bg-white border rounded p-3" style="max-height:200px;overflow:auto;" th:text="${log.afterState}">{}</pre>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </th:block>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="pager" th:if="${logs != null and !logs.empty}">
+            <span>
+                Page <strong th:text="${logs.number + 1}">1</strong>
+                of <strong th:text="${logs.totalPages}">1</strong>
+                · <span th:text="${logs.totalElements}">0</span> events
+            </span>
+            <div class="page-buttons">
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:classappend="${logs.hasPrevious()} ? '' : 'disabled'"
+                   th:href="@{/web/audit(page=${logs.number - 1})}">
+                    <i class="bi bi-chevron-left"></i> Previous
+                </a>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:classappend="${logs.hasNext()} ? '' : 'disabled'"
+                   th:href="@{/web/audit(page=${logs.number + 1})}">
+                    Next <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

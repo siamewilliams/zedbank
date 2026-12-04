@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Transactions</title></head>
+<body>
+<span layout:fragment="page-title">Transactions</span>
+
+<div layout:fragment="content">
+    <div class="row-between page-head">
+        <div>
+            <h1 class="page-title">Transaction History</h1>
+            <p class="page-subtitle">Every ledger movement recorded by the bank.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/web/transactions/deposit}" class="btn btn-outline-success"><i class="bi bi-cash-coin"></i> Deposit</a>
+            <a th:href="@{/web/transactions/transfer}" class="btn btn-primary"><i class="bi bi-arrow-left-right"></i> Transfer</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-journal-text"></i> All Transactions</span>
+            <span class="chip" th:if="${transactions != null}" th:text="${transactions.totalElements} + ' total'">0 total</span>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${transactions == null or transactions.empty}" class="empty-state">
+                <div class="empty-icon"><i class="bi bi-journal-x"></i></div>
+                <h6>No transactions yet</h6>
+                <p>Once deposits or transfers are processed they will appear here.</p>
+                <a th:href="@{/web/transactions/deposit}" class="btn btn-sm btn-primary"><i class="bi bi-cash-coin"></i> Make a deposit</a>
+            </div>
+            <div class="table-responsive" th:unless="${transactions == null or transactions.empty}">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>By</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${transactions.content}">
+                        <td class="mono cell-strong" th:text="${t.reference()}">TXN</td>
+                        <td>
+                            <span class="type-pill">
+                                <i class="bi"
+                                   th:classappend="${t.type().name() == 'DEPOSIT'} ? 'bi-arrow-down-left' : (${t.type().name() == 'TRANSFER'} ? 'bi-arrow-left-right' : 'bi-arrow-counterclockwise')"></i>
+                                <span th:text="${#strings.capitalize(#strings.toLowerCase(t.type().name()))}">Type</span>
+                            </span>
+                        </td>
+                        <td th:text="${t.description() != null ? t.description() : '—'}">Description</td>
+                        <td th:text="${t.createdBy()}">user</td>
+                        <td th:text="${t.createdAt() != null ? #temporals.format(t.createdAt(), 'dd MMM yyyy, HH:mm') : '—'}">date</td>
+                        <td>
+                            <span class="badge badge-soft"
+                                  th:classappend="${t.status().name() == 'COMPLETED'} ? 'success' : (${t.status().name() == 'FAILED'} ? 'danger' : (${t.status().name() == 'PENDING'} ? 'warning' : 'neutral'))"
+                                  th:text="${#strings.capitalize(#strings.toLowerCase(t.status().name()))}">Completed</span>
+                        </td>
+                        <td class="text-end money" th:text="${t.currency()} + ' ' + ${#numbers.formatDecimal(t.amount(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="pager" th:if="${transactions != null and !transactions.empty}">
+            <span>
+                Page <strong th:text="${transactions.number + 1}">1</strong>
+                of <strong th:text="${transactions.totalPages}">1</strong>
+                · <span th:text="${transactions.totalElements}">0</span> records
+            </span>
+            <div class="page-buttons">
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:classappend="${transactions.hasPrevious()} ? '' : 'disabled'"
+                   th:href="@{/web/transactions(page=${transactions.number - 1})}">
+                    <i class="bi bi-chevron-left"></i> Previous
+                </a>
+                <a class="btn btn-sm btn-outline-secondary"
+                   th:classappend="${transactions.hasNext()} ? '' : 'disabled'"
+                   th:href="@{/web/transactions(page=${transactions.number + 1})}">
+                    Next <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

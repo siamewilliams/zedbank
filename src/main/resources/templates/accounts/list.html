@@ -1,60 +1,96 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/base}">
 <head><title>Accounts</title></head>
 <body>
 <span layout:fragment="page-title">Accounts</span>
 
 <div layout:fragment="content">
-    <form method="get" th:action="@{/web/accounts}" class="row g-2 mb-3">
-        <div class="col-md-3">
-            <input type="number" name="customerId" class="form-control"
-                   placeholder="Customer ID" th:value="${customerId}"/>
+    <div class="row-between page-head">
+        <div>
+            <h1 class="page-title">Accounts</h1>
+            <p class="page-subtitle">
+                <span sec:authorize="hasAnyRole('ADMIN','TELLER')">Browse and manage all customer accounts.</span>
+                <span sec:authorize="hasRole('CUSTOMER')">Your bank accounts and available balances.</span>
+            </p>
         </div>
-        <div class="col-md-2">
-            <button class="btn btn-outline-primary w-100">Search</button>
+        <a th:href="@{/web/accounts/create}" class="btn btn-primary" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+            <i class="bi bi-plus-lg"></i> New Account
+        </a>
+    </div>
+
+    <div class="card mb-4" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+        <div class="card-body">
+            <form method="get" th:action="@{/web/accounts}" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Filter by customer ID</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                        <input type="number" name="customerId" class="form-control"
+                               placeholder="e.g. 1" th:value="${customerId}"/>
+                    </div>
+                </div>
+                <div class="col-md-8 d-flex gap-2">
+                    <button class="btn btn-outline-primary"><i class="bi bi-search"></i> Search</button>
+                    <a th:href="@{/web/accounts}" class="btn btn-ghost">Reset</a>
+                </div>
+            </form>
         </div>
-        <div class="col-md-7 text-end">
-            <a th:href="@{/web/accounts/create}" class="btn btn-primary">
-                <i class="bi bi-plus-lg"></i> New Account
-            </a>
-        </div>
-    </form>
+    </div>
 
     <div class="card">
+        <div class="card-header">
+            <span class="card-title"><i class="bi bi-wallet2"></i> Account Directory</span>
+            <span class="chip" th:text="${accounts != null ? accounts.size() : 0} + ' accounts'">0 accounts</span>
+        </div>
         <div class="card-body p-0">
-            <div th:if="${accounts == null or #lists.isEmpty(accounts)}" class="text-muted p-5 text-center">
-                Enter a Customer ID above to view accounts.
+            <div th:if="${accounts == null or #lists.isEmpty(accounts)}" class="empty-state">
+                <div class="empty-icon"><i class="bi bi-wallet2"></i></div>
+                <h6>No accounts found</h6>
+                <p>Try a different customer filter or open a new account.</p>
+                <a th:href="@{/web/accounts/create}" class="btn btn-sm btn-primary" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+                    <i class="bi bi-plus-lg"></i> New account
+                </a>
             </div>
-            <table class="table" th:unless="${accounts == null or #lists.isEmpty(accounts)}">
-                <thead>
-                <tr>
-                    <th>Account #</th>
-                    <th>Customer</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th class="text-end">Balance</th>
-                    <th></th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="a : ${accounts}">
-                    <td><code th:text="${a.accountNumber()}"></code></td>
-                    <td th:text="${a.customerName()}"></td>
-                    <td><span class="badge bg-secondary" th:text="${a.accountType()}"></span></td>
-                    <td><span class="badge bg-success" th:text="${a.status()}"></span></td>
-                    <td class="text-end fw-bold"
-                        th:text="${a.currency()} + ' ' + ${#numbers.formatDecimal(a.balance(), 1, 'COMMA', 2, 'POINT')}"></td>
-                    <td class="text-end">
-                        <a class="btn btn-sm btn-outline-secondary"
-                           th:href="@{'/web/accounts/' + ${a.accountNumber()}}">
-                            <i class="bi bi-eye"></i>
-                        </a>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
+            <div class="table-responsive" th:unless="${accounts == null or #lists.isEmpty(accounts)}">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Account</th>
+                        <th>Customer</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th class="text-end">Balance</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${accounts}">
+                        <td class="mono cell-strong" th:text="${a.accountNumber()}">00000000</td>
+                        <td th:text="${a.customerName()}">Customer Name</td>
+                        <td>
+                            <span class="type-pill">
+                                <i class="bi bi-credit-card-2-front"></i>
+                                <span th:text="${#strings.capitalize(#strings.toLowerCase(a.accountType().name().replace('_',' ')))}">Savings</span>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge badge-soft"
+                                  th:classappend="${a.status().name() == 'ACTIVE'} ? 'success' : (${a.status().name() == 'FROZEN'} ? 'danger' : (${a.status().name() == 'DORMANT'} ? 'warning' : 'neutral'))"
+                                  th:text="${#strings.capitalize(#strings.toLowerCase(a.status().name()))}">Active</span>
+                        </td>
+                        <td class="text-end money" th:text="${a.currency()} + ' ' + ${#numbers.formatDecimal(a.balance(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-secondary" th:href="@{'/web/accounts/' + ${a.accountNumber()}}">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

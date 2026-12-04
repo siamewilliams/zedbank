@@ -1,30 +1,135 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/base}">
 <head><title>Account Detail</title></head>
 <body>
 <span layout:fragment="page-title">Account Detail</span>
 
 <div layout:fragment="content">
-    <div class="card mb-4">
-        <div class="card-body p-4">
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <h3 class="fw-bold mb-1" th:text="${account.customerName()}">Customer</h3>
-                    <p class="text-muted mb-2">
-                        Account: <strong th:text="${account.accountNumber()}"></strong>
-                    </p>
-                    <span class="badge bg-secondary me-1" th:text="${account.accountType()}"></span>
-                    <span class="badge bg-success" th:text="${account.status()}"></span>
-                </div>
-                <div class="text-end">
-                    <div class="text-muted small">Available Balance</div>
-                    <h2 class="fw-bold text-success"
-                        th:text="${account.currency()} + ' ' + ${#numbers.formatDecimal(account.balance(), 1, 'COMMA', 2, 'POINT')}"></h2>
-                </div>
+    <div class="row-between page-head">
+        <div>
+            <h1 class="page-title">Account Detail</h1>
+            <p class="page-subtitle">Full profile and available balance.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a th:href="@{/web/statements(accountNumber=${account.accountNumber()})}" class="btn btn-outline-primary">
+                <i class="bi bi-file-earmark-text"></i> Statement
+            </a>
+            <a th:href="@{/web/transactions/deposit}" class="btn btn-outline-success" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+                <i class="bi bi-cash-coin"></i> Deposit
+            </a>
+            <a th:href="@{/web/transactions/transfer}" class="btn btn-primary" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+                <i class="bi bi-arrow-left-right"></i> Transfer
+            </a>
+        </div>
+    </div>
+
+    <div class="account-hero mb-4">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 position-relative">
+            <div>
+                <div class="hero-label">Available Balance</div>
+                <div class="hero-balance"
+                     th:text="${account.currency()} + ' ' + ${#numbers.formatDecimal(account.balance(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</div>
+                <div class="hero-number mt-2" th:text="${account.accountNumber()}">00000000</div>
+            </div>
+            <div class="text-end">
+                <span class="badge badge-soft"
+                      th:classappend="${account.status().name() == 'ACTIVE'} ? 'success' : (${account.status().name() == 'FROZEN'} ? 'danger' : (${account.status().name() == 'DORMANT'} ? 'warning' : 'neutral'))"
+                      th:text="${#strings.capitalize(#strings.toLowerCase(account.status().name()))}">Active</span>
+            </div>
+        </div>
+
+        <div class="hero-meta position-relative">
+            <div>
+                <div class="k">Account Holder</div>
+                <div class="v" th:text="${account.customerName()}">Customer Name</div>
+            </div>
+            <div>
+                <div class="k">Account Type</div>
+                <div class="v" th:text="${#strings.capitalize(#strings.toLowerCase(account.accountType().name().replace('_',' ')))}">Savings</div>
+            </div>
+            <div>
+                <div class="k">Currency</div>
+                <div class="v" th:text="${account.currency()}">ZMW</div>
+            </div>
+            <div>
+                <div class="k">Opened</div>
+                <div class="v" th:text="${account.createdAt() != null ? #temporals.format(account.createdAt(), 'dd MMM yyyy') : '—'}">—</div>
             </div>
         </div>
     </div>
 
-    <a th:href="@{/web/statements(accountNumber=${account.accountNumber()})}" class="btn btn-outline-primary
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header"><span class="card-title"><i class="bi bi-card-list"></i> Account Information</span></div>
+                <div class="card-body">
+                    <div class="detail-list">
+                        <div class="detail-row">
+                            <span class="dt">Account number</span>
+                            <span class="dd mono" th:text="${account.accountNumber()}">00000000</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="dt">Customer</span>
+                            <span class="dd" th:text="${account.customerName()}">Customer</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="dt">Account type</span>
+                            <span class="dd" th:text="${#strings.capitalize(#strings.toLowerCase(account.accountType().name().replace('_',' ')))}">Savings</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="dt">Status</span>
+                            <span class="dd" th:text="${#strings.capitalize(#strings.toLowerCase(account.status().name()))}">Active</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="dt">Ledger balance</span>
+                            <span class="dd money" th:text="${account.currency()} + ' ' + ${#numbers.formatDecimal(account.balance(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header"><span class="card-title"><i class="bi bi-lightning-charge"></i> Actions</span></div>
+                <div class="card-body">
+                    <div class="stack">
+                        <a th:href="@{/web/statements(accountNumber=${account.accountNumber()})}" class="action-tile tile-violet">
+                            <span class="tile-icon"><i class="bi bi-file-earmark-text"></i></span>
+                            <span>
+                                <span class="tile-title d-block">Generate Statement</span>
+                                <span class="tile-desc">Download account activity</span>
+                            </span>
+                        </a>
+                        <a th:href="@{/web/transactions/deposit}" class="action-tile tile-green" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+                            <span class="tile-icon"><i class="bi bi-cash-coin"></i></span>
+                            <span>
+                                <span class="tile-title d-block">Make a Deposit</span>
+                                <span class="tile-desc">Credit this account</span>
+                            </span>
+                        </a>
+                        <a th:href="@{/web/transactions/transfer}" class="action-tile tile-blue" sec:authorize="hasAnyRole('ADMIN','TELLER')">
+                            <span class="tile-icon"><i class="bi bi-arrow-left-right"></i></span>
+                            <span>
+                                <span class="tile-title d-block">Transfer Funds</span>
+                                <span class="tile-desc">Move money between accounts</span>
+                            </span>
+                        </a>
+                        <a th:href="@{/web/accounts}" class="action-tile tile-slate">
+                            <span class="tile-icon"><i class="bi bi-arrow-left"></i></span>
+                            <span>
+                                <span class="tile-title d-block">Back to Accounts</span>
+                                <span class="tile-desc">View all accounts</span>
+                            </span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

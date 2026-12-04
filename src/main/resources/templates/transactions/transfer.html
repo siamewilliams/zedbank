@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Transfer</title></head>
+<body>
+<span layout:fragment="page-title">Transfer</span>
+
+<div layout:fragment="content">
+    <div class="page-head">
+        <h1 class="page-title">Transfer Funds</h1>
+        <p class="page-subtitle">Move money securely between two accounts.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header"><span class="card-title"><i class="bi bi-arrow-left-right"></i> Transfer Details</span></div>
+                <div class="card-body">
+                    <form th:action="@{/web/transactions/transfer}" th:object="${transferRequest}" method="post" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="fromAccountNumber">From Account</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-box-arrow-up-right"></i></span>
+                                    <input type="text" id="fromAccountNumber" th:field="*{fromAccountNumber}"
+                                           class="form-control" th:classappend="${#fields.hasErrors('fromAccountNumber')} ? 'is-invalid'"
+                                           placeholder="Source account" autofocus/>
+                                </div>
+                                <div class="form-error" th:if="${#fields.hasErrors('fromAccountNumber')}" th:errors="*{fromAccountNumber}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="toAccountNumber">To Account</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-box-arrow-in-down-left"></i></span>
+                                    <input type="text" id="toAccountNumber" th:field="*{toAccountNumber}"
+                                           class="form-control" th:classappend="${#fields.hasErrors('toAccountNumber')} ? 'is-invalid'"
+                                           placeholder="Destination account"/>
+                                </div>
+                                <div class="form-error" th:if="${#fields.hasErrors('toAccountNumber')}" th:errors="*{toAccountNumber}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="amount">Amount</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">ZMW</span>
+                                    <input type="number" step="0.01" min="0.01" id="amount" th:field="*{amount}"
+                                           class="form-control" th:classappend="${#fields.hasErrors('amount')} ? 'is-invalid'"
+                                           placeholder="0.00"/>
+                                </div>
+                                <div class="form-error" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="description">Description <span class="text-muted fw-normal">(optional)</span></label>
+                                <input type="text" id="description" th:field="*{description}" class="form-control"
+                                       placeholder="e.g. Invoice settlement"/>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Send Transfer</button>
+                            <a th:href="@{/web/transactions}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header"><span class="card-title"><i class="bi bi-shield-check"></i> Transfer Controls</span></div>
+                <div class="card-body">
+                    <div class="detail-list">
+                        <div class="detail-row">
+                            <span class="dt">Daily limit</span>
+                            <span class="dd money">ZMW 100,000.00</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="dt">Single max</span>
+                            <span class="dd money">ZMW 50,000.00</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="dt">Ledger posting</span>
+                            <span class="dd">Double-entry</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="dt">Audit trail</span>
+                            <span class="dd">Enabled</span>
+                        </div>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        Transfers lock both accounts during posting to keep balances consistent and prevent double-spend.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

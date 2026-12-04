@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head><title>Statements</title></head>
+<body>
+<span layout:fragment="page-title">Statements</span>
+
+<div layout:fragment="content">
+    <div class="row-between page-head">
+        <div>
+            <h1 class="page-title">Account Statements</h1>
+            <p class="page-subtitle">Generate a detailed statement for any period.</p>
+        </div>
+        <button type="button" class="btn btn-outline-secondary" data-print th:if="${statement != null}">
+            <i class="bi bi-printer"></i> Print
+        </button>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" th:action="@{/web/statements}" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label" for="accountNumber">Account Number</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-wallet2"></i></span>
+                        <input type="text" id="accountNumber" name="accountNumber" class="form-control"
+                               placeholder="e.g. 1000000001"
+                               th:value="${param.accountNumber != null ? param.accountNumber[0] : ''}" required/>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="from">From</label>
+                    <input type="datetime-local" id="from" name="from" class="form-control"
+                           th:value="${param.from != null ? param.from[0] : ''}"/>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="to">To</label>
+                    <input type="datetime-local" id="to" name="to" class="form-control"
+                           th:value="${param.to != null ? param.to[0] : ''}"/>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary w-100"><i class="bi bi-file-earmark-text"></i> Generate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${statement == null}" class="card">
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-file-earmark-text"></i></div>
+            <h6>Generate a statement</h6>
+            <p>Enter an account number and optional date range to view its statement.</p>
+        </div>
+    </div>
+
+    <div th:if="${statement != null}" class="card">
+        <div class="card-body">
+            <div class="statement-head">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="brand-mark" style="width:32px;height:32px;font-size:1rem;"><i class="bi bi-bank2"></i></span>
+                        <span class="fw-800">ZedBank</span>
+                    </div>
+                    <h2 class="statement-title">Account Statement</h2>
+                    <div class="text-muted small">
+                        <span class="mono" th:text="${statement.accountNumber()}">00000000</span>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="text-muted small">Period</div>
+                    <div class="fw-semibold"
+                         th:text="${#temporals.format(statement.from(), 'dd MMM yyyy')} + ' — ' + ${#temporals.format(statement.to(), 'dd MMM yyyy')}">Period</div>
+                </div>
+            </div>
+
+            <div class="statement-grid">
+                <div>
+                    <div class="k">Account Holder</div>
+                    <div class="v" th:text="${statement.customerName()}">Customer</div>
+                </div>
+                <div>
+                    <div class="k">Currency</div>
+                    <div class="v" th:text="${statement.currency()}">ZMW</div>
+                </div>
+                <div>
+                    <div class="k">Opening Balance</div>
+                    <div class="v money" th:text="${statement.currency()} + ' ' + ${#numbers.formatDecimal(statement.openingBalance(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</div>
+                </div>
+                <div>
+                    <div class="k">Closing Balance</div>
+                    <div class="v money text-credit" th:text="${statement.currency()} + ' ' + ${#numbers.formatDecimal(statement.closingBalance(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Reference</th>
+                        <th>Description</th>
+                        <th>Type</th>
+                        <th class="text-end">Debit</th>
+                        <th class="text-end">Credit</th>
+                        <th class="text-end">Balance</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(statement.lines())}">
+                        <td colspan="7" class="text-center text-muted py-4">No transactions in this period.</td>
+                    </tr>
+                    <tr th:each="line : ${statement.lines()}">
+                        <td th:text="${#temporals.format(line.date(), 'dd MMM yyyy, HH:mm')}">date</td>
+                        <td class="mono" th:text="${line.reference()}">TXN</td>
+                        <td th:text="${line.description() != null ? line.description() : '—'}">Description</td>
+                        <td><span class="type-pill" th:text="${#strings.capitalize(#strings.toLowerCase(line.type()))}">Type</span></td>
+                        <td class="text-end money text-debit" th:text="${line.debit() != null ? statement.currency() + ' ' + #numbers.formatDecimal(line.debit(), 1, 'COMMA', 2, 'POINT') : '—'}">—</td>
+                        <td class="text-end money text-credit" th:text="${line.credit() != null ? statement.currency() + ' ' + #numbers.formatDecimal(line.credit(), 1, 'COMMA', 2, 'POINT') : '—'}">—</td>
+                        <td class="text-end money fw-bold" th:text="${statement.currency()} + ' ' + ${#numbers.formatDecimal(line.balance(), 1, 'COMMA', 2, 'POINT')}">ZMW 0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="text-muted small mt-3 mb-0">
+                This statement is generated electronically and includes all posted ledger entries for the selected period.
+            </p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

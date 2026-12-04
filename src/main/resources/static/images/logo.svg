@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" width="220" height="56">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="10" width="36" height="36" rx="10" fill="url(#g)"/>
+  <g transform="translate(2,10)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 10 33 17H7L20 10Z"/>
+    <path d="M11 22v8M16.5 22v8M23.5 22v8M29 22v8"/>
+    <path d="M8 34h24"/>
+  </g>
+  <text x="50" y="37" font-family="Inter, Segoe UI, sans-serif" font-size="26" font-weight="800" fill="#0f172a" letter-spacing="-0.5">ZedBank</text>
+</svg>
